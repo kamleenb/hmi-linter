@@ -1,0 +1,35 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
+  "root": false,
+  "vcs": {
+    "enabled": false,
+    "clientKind": "git",
+    "useIgnoreFile": false
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 3,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "a11y": {
+        "recommended": true
+      }
+    }
+  },
+  "files": {
+    "includes": [
+      "src/**"
+    ]
+  },
+  "plugins": [
+    "./node_modules/hmi-linter/rules/no-literal-colors.grit",
+    "./node_modules/hmi-linter/rules/no-literal-font-size.grit",
+    "./node_modules/hmi-linter/rules/no-literal-spacing.grit",
+    "./node_modules/hmi-linter/rules/no-literal-svg-color.grit"
+  ]
+}
