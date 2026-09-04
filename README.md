@@ -10,23 +10,28 @@ from hardcoded rule values, wherever that's possible.
 
 - **[Biome](https://biomejs.dev)** is the linter/formatter engine (matches
   the team's existing toolchain). Custom rules are written as
-  [GritQL plugins](https://biomejs.dev/linter/plugins/) in `rules/*.grit`:
+  [GritQL plugins](https://biomejs.dev/linter/plugins/) in `rules/*.grit` —
+  see [`rules/README.md`](rules/README.md) for how the rule files
+  themselves are structured and how to add one:
   - `no-literal-colors` — hardcoded hex/rgb/hsl in object properties (e.g.
     `sx={{ color: '#fff' }}`, `styled()` calls). Suggests referencing
-    `theme.palette.*` instead.
+    `theme.palette.*` instead. Diagnostic-only — no safe fix exists, since
+    picking the right token means guessing intent.
   - `no-literal-font-size` — hardcoded `fontSize` values. Suggests
-    `theme.typography.*.fontSize`.
-  - `no-literal-spacing` — hardcoded px margin/padding/gap. Suggests
-    `theme.spacing(n)` / the MUI sx spacing-unit shorthand.
+    `theme.typography.*.fontSize`. Diagnostic-only, same reasoning.
+  - `no-literal-spacing` — hardcoded px margin/padding/gap. Values that are
+    an exact multiple of the 8px MUI spacing scale (e.g. `'16px'`) are
+    **safely autofixed** to `theme.spacing(n)` — same rendered pixel value,
+    no guessing. Everything else is diagnostic-only.
   - `no-literal-svg-color` — hardcoded `fill`/`stroke` on inline JSX
-    `<svg>`/`<path>` elements. Ships a rewrite to `currentColor`.
+    `<svg>`/`<path>` elements. Ships a rewrite to `currentColor`, marked
+    unsafe since that's a real rendering change, not just a reference swap.
   - Biome's built-in `a11y` rule group is enabled in `biome.json` for
     structural checks (alt text, aria roles, etc.) — no custom code needed
     for those.
   - Each rule's `fix_kind` controls autofix: `"safe"` fixes apply with
-    `biome lint --write`; `"unsafe"` ones (the default here, since these are
-    value-guessing rewrites) require `--write --unsafe`. Diagnostics always
-    show without either flag.
+    `biome lint --write`; `"unsafe"` ones require `--write --unsafe` as
+    well. Diagnostics always show without either flag.
 - **WCAG contrast checking** is *not* something Biome's static AST linter can
   do (it needs actual color math on token values, not code patterns), so
   it's a separate small module (`src/contrast/check.ts`) that reads
@@ -98,6 +103,47 @@ npm run format              # biome format --write
 clean counterpart) used to develop/verify the rules — `npm run lint:biome
 examples/violations.tsx` is a quick way to see every rule fire.
 
+## Using hmi-linter in another project
+
+Once this package is published (or installed from a local path/tarball —
+`npm install /path/to/hmi-linter` or `npm install hmi-linter@<tarball-url>`
+work the same way), a consuming app picks up its rules like this:
+
+1. **Install it.**
+   ```
+   npm install --save-dev hmi-linter
+   ```
+2. **Point your `biome.json` at its rules.** Add a `plugins` entry per rule
+   — nothing else in your existing `biome.json` needs to change:
+   ```json
+   {
+     "plugins": [
+       "./node_modules/hmi-linter/rules/no-literal-colors.grit",
+       "./node_modules/hmi-linter/rules/no-literal-font-size.grit",
+       "./node_modules/hmi-linter/rules/no-literal-spacing.grit",
+       "./node_modules/hmi-linter/rules/no-literal-svg-color.grit"
+     ]
+   }
+   ```
+   (Biome's `extends` field can't shortcut this — see
+   [`examples/external-app/README.md`](examples/external-app/README.md)
+   for why, and for a full worked example of an app with its own unrelated
+   Biome settings adopting these rules alongside them.)
+3. **Run Biome as you already do.** `biome lint` picks the new rules up
+   automatically; `biome lint --write` applies the safe fixes (currently
+   just `no-literal-spacing`'s exact-multiple cases — see
+   [`rules/README.md`](rules/README.md)); `--write --unsafe` also applies
+   the rest.
+4. **(Optional) use the token/contrast tooling.** These commands are
+   separate from the Biome rules and need your own `hmi-lint.config.ts`
+   pointing at your theme (see "The theme is the source of truth" above):
+   ```
+   npx hmi-lint tokens:extract   # your theme -> tokens.generated.json
+   npx hmi-lint tokens:snapshot  # commit as the baseline for future diffs
+   npx hmi-lint contrast         # WCAG AA check on your configured pairs
+   npx hmi-lint check            # both: biome lint + contrast, one command
+   ```
+
 ## Status / not yet done
 
 - Real theme package not wired in yet (see above) — extraction has only
@@ -112,3 +158,9 @@ examples/violations.tsx` is a quick way to see every rule fire.
   usage over ad hoc flexbox) — not started; flag specific patterns you want
   caught and they can be added as more `.grit` rules the same way as the
   existing ones.
+- `no-literal-colors` and `no-literal-font-size` are still diagnostic-only
+  for the same reason `no-literal-svg-color`'s rewrite is unsafe: there's
+  no exact-match table for them the way `no-literal-spacing` has one for
+  the 8px scale. If your theme's color/font-size values are worth hardcoding
+  a lookup table for (the way spacing's 8px scale was), the same enumerated
+  `or {}` pattern would apply — see `rules/README.md`.
