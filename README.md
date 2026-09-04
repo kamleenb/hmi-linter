@@ -94,7 +94,8 @@ npm run check              # biome lint (rules + a11y) + contrast check
 npm run check -- --write             # apply safe autofixes
 npm run check -- --write --unsafe    # also apply unsafe autofixes (review the diff!)
 
-npm test                   # unit tests for the diff/contrast logic
+npm test                   # unit tests: tokens/extract+diff, contrast, the spacing safe-fix
+npm run test:functional    # slower: publishes to a throwaway local registry, installs, lints (see below)
 npm run lint:biome         # biome lint only, no contrast check
 npm run format              # biome format --write
 ```
@@ -102,6 +103,20 @@ npm run format              # biome format --write
 `examples/violations.tsx` is a fixture with intentional violations (and a
 clean counterpart) used to develop/verify the rules — `npm run lint:biome
 examples/violations.tsx` is a quick way to see every rule fire.
+
+`npm test` is the fast unit-test loop (extraction/diff/contrast logic, plus
+an integration test that runs the real `no-literal-spacing` plugin against
+scratch fixtures). `npm run test:functional`
+(`test/functional/private-registry-install-and-lint.test.ts`) is a slower,
+network-touching end-to-end test: it spins up
+[Verdaccio](https://verdaccio.org/) (a throwaway private npm registry) on
+an ephemeral port, publishes the real built package to it, installs it into
+a fresh temp project from nothing but that registry, and asserts Biome
+actually lints (and safely autofixes) using the installed rules — proof
+that a real `npm install hmi-linter` works end to end, not just the
+`file:../..` shortcut `examples/external-app/` uses for its day-to-day demo.
+Kept out of the fast suite since it hits the network and takes a few
+seconds to spin the registry up.
 
 ## Using hmi-linter in another project
 
