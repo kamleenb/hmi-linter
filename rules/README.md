@@ -112,6 +112,36 @@ A fix is only as safe as its rewrite is *unambiguous*. That's why:
   developer to reference `theme.spacing(n)`); the autofix just does the
   same substitution automatically when it's unambiguous.
 
+## Ignoring a diagnostic intentionally
+
+Sometimes a hardcoded value really is intentional (a one-off brand color, a
+pixel value that doesn't belong on the spacing scale). Every diagnostic's
+message ends with a reminder of how to suppress it, via Biome's normal
+suppression-comment mechanism:
+
+```tsx
+// biome-ignore lint/plugin: brand red, not a theme color -- see DESIGN-123
+<Box sx={{ color: '#ff0000' }}>
+```
+
+or, for a whole file that isn't being migrated yet:
+
+```tsx
+// biome-ignore-all lint/plugin: legacy screen, ported in a follow-up
+```
+
+**The category is `lint/plugin`, not a per-rule name.** Biome doesn't give
+GritQL plugin rules individual suppression keys the way built-in rules get
+(`lint/style/noNonNullAssertion`, etc.) — every custom rule in this
+directory reports under the one shared `plugin` category. That means a
+`// biome-ignore lint/plugin: ...` comment silences *all* of hmi-linter's
+rules on that line, not just the one you meant to allow — if a line trips
+both `no-literal-colors` and `no-literal-spacing`, ignoring one ignores
+both. Put the reason in the comment so it's clear at review time what's
+actually being allowed, and keep the ignored line as narrow as possible
+(don't ignore a whole multi-prop `sx={{ ... }}` object just to allow one
+property).
+
 ## Adding a new rule
 
 1. Write the `.grit` file here, following the shape above. Biome's
