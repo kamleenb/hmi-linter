@@ -1,0 +1,12 @@
+language js(typescript, jsx)
+
+`$key: $value` as $prop where {
+    $key <: r"^(?:padding|margin|gap|rowGap|columnGap|p|m|px|py|pt|pb|pl|pr|mx|my|mt|mb|ml|mr)$",
+    $value <: r"^['\"]\d+(?:\.\d+)?px['\"]$",
+    register_diagnostic(
+        span = $prop,
+        message = "Hardcoded pixel spacing. Use theme.spacing(n) (or the sx shorthand with a spacing-unit number, e.g. p: 2) instead of a raw px string, so spacing stays on the style guide's scale.",
+        severity = "warn",
+        fix_kind = "unsafe"
+    )
+}

@@ -1,0 +1,44 @@
+{
+  "name": "hmi-linter",
+  "version": "0.1.0",
+  "description": "Configurable linter for HMI/MUI design-token consistency: colors, typography, spacing, layout, and accessibility, driven by your evolving theme package.",
+  "type": "module",
+  "bin": {
+    "hmi-lint": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "cli": "tsx src/cli.ts",
+    "tokens:extract": "tsx src/cli.ts tokens:extract",
+    "tokens:diff": "tsx src/cli.ts tokens:diff",
+    "contrast": "tsx src/cli.ts contrast",
+    "check": "tsx src/cli.ts check",
+    "lint:biome": "biome lint .",
+    "format": "biome format --write .",
+    "test": "node --import tsx --test src/**/*.test.ts"
+  },
+  "keywords": [
+    "lint",
+    "mui",
+    "design-tokens",
+    "hmi",
+    "accessibility"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "commander": "^15.0.0",
+    "wcag-contrast": "^3.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.12",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.4.0",
+    "@types/node": "^26.4.1",
+    "@types/wcag-contrast": "^3.0.3",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2"
+  }
+}

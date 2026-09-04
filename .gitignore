@@ -1,0 +1,5 @@
+node_modules/
+dist/
+tokens.generated.json
+*.log
+.DS_Store
