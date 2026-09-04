@@ -6,7 +6,10 @@
   "bin": {
     "hmi-lint": "./dist/cli.js"
   },
-  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "rules"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "cli": "tsx src/cli.ts",
@@ -16,7 +19,8 @@
     "check": "tsx src/cli.ts check",
     "lint:biome": "biome lint .",
     "format": "biome format --write .",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test src/**/*.test.ts",
+    "test:functional": "node --import tsx --test test/functional/*.test.ts"
   },
   "keywords": [
     "lint",
@@ -39,6 +43,7 @@
     "@types/node": "^26.4.1",
     "@types/wcag-contrast": "^3.0.3",
     "tsx": "^4.23.13",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "verdaccio": "^6.10.2"
   }
 }

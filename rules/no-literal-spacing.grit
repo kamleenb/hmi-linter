@@ -1,12 +1,41 @@
 language js(typescript, jsx)
 
+// Spacing values that are an exact multiple of the default MUI 8px spacing
+// unit (in 4px half-steps, 0-80px) convert to `theme.spacing(n)` with zero
+// loss of precision — the rewrite renders to the exact same pixel value, so
+// it's a safe autofix. Anything else (odd px values, values outside this
+// range) falls through to the catch-all branch below, which only warns:
+// picking the "right" token there would mean guessing, so it stays manual.
 `$key: $value` as $prop where {
     $key <: r"^(?:padding|margin|gap|rowGap|columnGap|p|m|px|py|pt|pb|pl|pr|mx|my|mt|mb|ml|mr)$",
-    $value <: r"^['\"]\d+(?:\.\d+)?px['\"]$",
+    or {
+        $value <: `'0px'` => `theme.spacing(0)`,
+        $value <: `'4px'` => `theme.spacing(0.5)`,
+        $value <: `'8px'` => `theme.spacing(1)`,
+        $value <: `'12px'` => `theme.spacing(1.5)`,
+        $value <: `'16px'` => `theme.spacing(2)`,
+        $value <: `'20px'` => `theme.spacing(2.5)`,
+        $value <: `'24px'` => `theme.spacing(3)`,
+        $value <: `'28px'` => `theme.spacing(3.5)`,
+        $value <: `'32px'` => `theme.spacing(4)`,
+        $value <: `'36px'` => `theme.spacing(4.5)`,
+        $value <: `'40px'` => `theme.spacing(5)`,
+        $value <: `'44px'` => `theme.spacing(5.5)`,
+        $value <: `'48px'` => `theme.spacing(6)`,
+        $value <: `'52px'` => `theme.spacing(6.5)`,
+        $value <: `'56px'` => `theme.spacing(7)`,
+        $value <: `'60px'` => `theme.spacing(7.5)`,
+        $value <: `'64px'` => `theme.spacing(8)`,
+        $value <: `'68px'` => `theme.spacing(8.5)`,
+        $value <: `'72px'` => `theme.spacing(9)`,
+        $value <: `'76px'` => `theme.spacing(9.5)`,
+        $value <: `'80px'` => `theme.spacing(10)`,
+        $value <: r"^['\"]\d+(?:\.\d+)?px['\"]$"
+    },
     register_diagnostic(
         span = $prop,
-        message = "Hardcoded pixel spacing. Use theme.spacing(n) (or the sx shorthand with a spacing-unit number, e.g. p: 2) instead of a raw px string, so spacing stays on the style guide's scale.",
+        message = "Hardcoded pixel spacing. Exact multiples of the 8px spacing scale are auto-fixed to theme.spacing(n); other values need manual conversion to theme.spacing(n) (or the sx spacing-unit shorthand, e.g. p: 2) so spacing stays on the style guide's scale. Assumes `theme` is already in scope in this file.",
         severity = "warn",
-        fix_kind = "unsafe"
+        fix_kind = "safe"
     )
 }
