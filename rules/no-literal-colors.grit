@@ -1,0 +1,11 @@
+language js(typescript, jsx)
+
+`$key: $value` as $prop where {
+    $value <: r"^['\"](?:#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))['\"]$",
+    register_diagnostic(
+        span = $prop,
+        message = "Hardcoded color literal. Reference theme.palette.* instead so this stays in sync when the style guide changes.",
+        severity = "warn",
+        fix_kind = "unsafe"
+    )
+}

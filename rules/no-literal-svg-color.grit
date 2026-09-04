@@ -1,0 +1,24 @@
+language js(typescript, jsx)
+
+or {
+    `fill="$value"` as $attr where {
+        $value <: r"^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$",
+        register_diagnostic(
+            span = $attr,
+            message = "Hardcoded SVG fill color. Prefer currentColor so the icon inherits theme color, or reference a theme token if this color is intentionally fixed.",
+            severity = "warn",
+            fix_kind = "unsafe"
+        ),
+        $attr => `fill="currentColor"`
+    },
+    `stroke="$value"` as $attr where {
+        $value <: r"^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$",
+        register_diagnostic(
+            span = $attr,
+            message = "Hardcoded SVG stroke color. Prefer currentColor so the icon inherits theme color, or reference a theme token if this color is intentionally fixed.",
+            severity = "warn",
+            fix_kind = "unsafe"
+        ),
+        $attr => `stroke="currentColor"`
+    }
+}

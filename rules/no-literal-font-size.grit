@@ -1,0 +1,14 @@
+language js(typescript, jsx)
+
+`fontSize: $value` as $prop where {
+    or {
+        $value <: r"^['\"]\d+(?:\.\d+)?(?:px|rem|em)['\"]$",
+        $value <: r"^\d+(?:\.\d+)?$"
+    },
+    register_diagnostic(
+        span = $prop,
+        message = "Hardcoded font size. Reference theme.typography.*.fontSize (or a variant like body1/h1) instead so text scale stays in sync with the style guide.",
+        severity = "warn",
+        fix_kind = "unsafe"
+    )
+}
