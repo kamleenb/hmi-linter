@@ -136,7 +136,9 @@ work the same way), a consuming app picks up its rules like this:
    the rest.
 4. **(Optional) use the token/contrast tooling.** These commands are
    separate from the Biome rules and need your own `hmi-lint.config.ts`
-   pointing at your theme (see "The theme is the source of truth" above):
+   pointing at your own theme (see "The theme is the source of truth"
+   above) — `examples/external-app/` has a full worked example of this,
+   including a real WCAG contrast failure it catches:
    ```
    npx hmi-lint tokens:extract   # your theme -> tokens.generated.json
    npx hmi-lint tokens:snapshot  # commit as the baseline for future diffs

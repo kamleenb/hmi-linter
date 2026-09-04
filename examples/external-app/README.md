@@ -40,6 +40,59 @@ is unaffected.
 that's an exact multiple of the 8px scale (safely autofixable to
 `theme.spacing(n)`, see [`rules/README.md`](../../rules/README.md)).
 
+## Bringing your own theme
+
+The Biome rules above are static/syntactic — they don't need to know your
+theme's actual values. The `tokens:extract` / `tokens:diff` / `contrast`
+commands are different: they read your *real* theme object, so this app
+also has its own `theme.ts` (a plain `createTheme()` call with this app's
+own palette — deliberately different from hmi-linter's internal
+`examples/mock-theme.ts`) and its own `hmi-lint.config.ts` pointing at it:
+
+```ts
+// hmi-lint.config.ts
+import type { HmiLintConfig } from 'hmi-linter/dist/config.js';
+
+const config: HmiLintConfig = {
+  theme: { module: './theme.ts', export: 'theme' },
+  tokens: { outFile: './tokens.generated.json', snapshotFile: './tokens.snapshot.json' },
+  contrast: {
+    minRatioNormalText: 4.5,
+    minRatioLargeText: 3,
+    pairs: [['palette.text.primary', 'palette.background.default'], /* ... */],
+  },
+  rules: { /* ... */ },
+};
+
+export default config;
+```
+
+That's the entire integration point: `theme.module` is just a path Node
+resolves and imports (see `src/tokens/extract.ts`'s `loadTheme`) — it
+doesn't have to be built with MUI's `createTheme()` at all, any object
+shaped like one (`.palette` / `.typography` / `.spacing` / `.breakpoints`)
+works. Running the extractor against this app's config pulls out *this
+app's* colors, not the mock theme's:
+
+```
+$ node node_modules/hmi-linter/dist/cli.js contrast
+  [PASS] palette.text.primary on palette.background.default — 14.63:1 (min 4.5:1)
+  [FAIL] palette.text.secondary on palette.background.default — 4.45:1 (min 4.5:1)
+  [PASS] palette.primary.contrastText on palette.primary.main — 4.50:1 (min 4.5:1)
+  [PASS] palette.error.contrastText on palette.error.main — 4.53:1 (min 4.5:1)
+
+3/4 pairs pass.
+```
+
+(That FAIL is real, not staged — this theme's `text.secondary` (`#6c757d`)
+on `background.default` (`#f8f9fa`) is 0.05 short of WCAG AA. That's the
+kind of thing this check exists to catch.) `tokens:extract` and
+`tokens:snapshot` work the same way, reading this same config and theme.
+
+Once installed for real, this is `npx hmi-lint contrast` — the CLI's
+`--config` option defaults to `./hmi-lint.config.ts` in the current
+directory, which is exactly this setup.
+
 ## Trying it yourself
 
 This example lives inside the hmi-linter repo itself, so `node_modules`
@@ -54,4 +107,7 @@ mkdir -p node_modules
 ln -s ../../.. node_modules/hmi-linter
 npx --prefix ../.. biome lint .              # both rule sets fire
 npx --prefix ../.. biome lint --write .      # applies the safe spacing fix
+npm --prefix ../.. run build                 # only needed once, to produce dist/cli.js
+node node_modules/hmi-linter/dist/cli.js tokens:extract  # reads THIS app's theme.ts
+node node_modules/hmi-linter/dist/cli.js contrast        # WCAG check against it
 ```
