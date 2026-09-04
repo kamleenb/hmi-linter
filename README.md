@@ -32,6 +32,12 @@ from hardcoded rule values, wherever that's possible.
   - Each rule's `fix_kind` controls autofix: `"safe"` fixes apply with
     `biome lint --write`; `"unsafe"` ones require `--write --unsafe` as
     well. Diagnostics always show without either flag.
+  - A hardcoded value is sometimes intentional. Every diagnostic message
+    says how to allow it: `// biome-ignore lint/plugin: <reason>` above the
+    line (or `// biome-ignore-all lint/plugin: <reason>` for a whole file).
+    That category is shared by all four rules — see
+    [`rules/README.md`](rules/README.md#ignoring-a-diagnostic-intentionally)
+    for the scoping caveat that comes with that.
 - **WCAG contrast checking** is *not* something Biome's static AST linter can
   do (it needs actual color math on token values, not code patterns), so
   it's a separate small module (`src/contrast/check.ts`) that reads

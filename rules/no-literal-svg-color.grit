@@ -5,7 +5,7 @@ or {
         $value <: r"^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$",
         register_diagnostic(
             span = $attr,
-            message = "Hardcoded SVG fill color. Prefer currentColor so the icon inherits theme color, or reference a theme token if this color is intentionally fixed.",
+            message = "Hardcoded SVG fill color. Prefer currentColor so the icon inherits theme color, or reference a theme token if this color is intentionally fixed. Keeping the literal? Add // biome-ignore lint/plugin: <reason> on the line above.",
             severity = "warn",
             fix_kind = "unsafe"
         ),
@@ -15,7 +15,7 @@ or {
         $value <: r"^(?:#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))$",
         register_diagnostic(
             span = $attr,
-            message = "Hardcoded SVG stroke color. Prefer currentColor so the icon inherits theme color, or reference a theme token if this color is intentionally fixed.",
+            message = "Hardcoded SVG stroke color. Prefer currentColor so the icon inherits theme color, or reference a theme token if this color is intentionally fixed. Keeping the literal? Add // biome-ignore lint/plugin: <reason> on the line above.",
             severity = "warn",
             fix_kind = "unsafe"
         ),
