@@ -75,7 +75,7 @@ works. Running the extractor against this app's config pulls out *this
 app's* colors, not the mock theme's:
 
 ```
-$ node node_modules/hmi-linter/dist/cli.js contrast
+$ npx hmi-lint contrast
   [PASS] palette.text.primary on palette.background.default — 14.63:1 (min 4.5:1)
   [FAIL] palette.text.secondary on palette.background.default — 4.45:1 (min 4.5:1)
   [PASS] palette.primary.contrastText on palette.primary.main — 4.50:1 (min 4.5:1)
@@ -89,25 +89,31 @@ on `background.default` (`#f8f9fa`) is 0.05 short of WCAG AA. That's the
 kind of thing this check exists to catch.) `tokens:extract` and
 `tokens:snapshot` work the same way, reading this same config and theme.
 
-Once installed for real, this is `npx hmi-lint contrast` — the CLI's
-`--config` option defaults to `./hmi-lint.config.ts` in the current
-directory, which is exactly this setup.
+No path to `dist/cli.js` needed: `hmi-linter`'s `package.json` declares a
+`bin` entry (`"hmi-lint": "./dist/cli.js"`), so `npm install` alone drops a
+`hmi-lint` symlink into `node_modules/.bin/` — the same mechanism every npm
+CLI package relies on. `npx hmi-lint` (or just `hmi-lint` inside an
+`npm run` script, or with `node_modules/.bin` on `$PATH`) finds it there
+automatically.
 
 ## Trying it yourself
 
-This example lives inside the hmi-linter repo itself, so `node_modules`
-isn't actually populated — in a real project you'd get `hmi-linter` there
-via `npm install hmi-linter` (see the root `README.md`'s "Using hmi-linter
-in another project"). To exercise this folder as-is, point
-`node_modules/hmi-linter` at the repo root instead:
+This folder has its own `package.json` (`external-app-example`, distinct
+from `hmi-linter`'s own) so it behaves like a genuinely separate project.
+Since `hmi-linter` isn't published to a registry, it installs from the
+repo root as a `file:` dependency — same install machinery either way,
+`npm` just resolves the source differently:
 
 ```
 cd examples/external-app
-mkdir -p node_modules
-ln -s ../../.. node_modules/hmi-linter
-npx --prefix ../.. biome lint .              # both rule sets fire
-npx --prefix ../.. biome lint --write .      # applies the safe spacing fix
-npm --prefix ../.. run build                 # only needed once, to produce dist/cli.js
-node node_modules/hmi-linter/dist/cli.js tokens:extract  # reads THIS app's theme.ts
-node node_modules/hmi-linter/dist/cli.js contrast        # WCAG check against it
+npm install ../..                    # adds "hmi-linter": "file:../.." and links node_modules/.bin/hmi-lint
+npx --prefix ../.. biome lint .      # both rule sets fire (biome itself is only a devDependency one level up)
+npx --prefix ../.. biome lint --write .  # applies the safe spacing fix
+npx hmi-lint tokens:extract          # reads THIS app's theme.ts, via node_modules/.bin
+npx hmi-lint contrast                # WCAG check against it
 ```
+
+(The `ExperimentalWarning: Type Stripping` line Node prints on those last
+two is unrelated to hmi-lint — it's Node's own notice about loading a
+`.ts` config file without a build step, harmless on any Node version new
+enough to do that natively.)
