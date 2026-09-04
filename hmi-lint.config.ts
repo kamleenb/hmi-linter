@@ -43,14 +43,26 @@ const config: HmiLintConfig = {
   rules: {
     // NOT YET WIRED UP: this block documents intent, but fix safety is
     // currently set directly per-rule via `fix_kind` in each rules/*.grit
-    // file (all "unsafe" right now — only no-literal-svg-color has an actual
-    // rewrite; the others are diagnostic-only). Making this config the real
-    // source of truth would mean templating fix_kind into the .grit files at
-    // build time. Left as a documented follow-up rather than built
-    // speculatively — see README's "Status / not yet done".
+    // file. Making this config the real source of truth would mean
+    // templating fix_kind into the .grit files at build time. Left as a
+    // documented follow-up rather than built speculatively — see README's
+    // "Status / not yet done".
+    //
+    // Current per-rule reality:
+    // - noLiteralColors / noLiteralFontSize: diagnostic-only, no rewrite.
+    //   Picking the right theme.* token means guessing intent, so there's
+    //   nothing safe to auto-apply.
+    // - noLiteralSpacing: "safe" fix for values that are an exact multiple
+    //   of the 8px spacing scale (rewritten to theme.spacing(n), same
+    //   pixel value either way) — see rules/README.md. Everything else
+    //   (odd px values) is diagnostic-only, same reasoning as above.
+    // - noLiteralSvgColor: has a rewrite (-> currentColor) but it's marked
+    //   "unsafe" because it's a real visual change, not just a reference
+    //   swap — only apply it where inheriting the surrounding color is
+    //   actually the intent.
     noLiteralColors: { enabled: true, fix: 'unsafe' },
     noLiteralFontSize: { enabled: true, fix: 'unsafe' },
-    noLiteralSpacing: { enabled: true, fix: 'unsafe' },
+    noLiteralSpacing: { enabled: true, fix: 'safe' },
     noLiteralSvgColor: { enabled: true, fix: 'unsafe' },
   },
 };
