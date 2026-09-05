@@ -140,6 +140,9 @@ npm run contrast           # WCAG contrast check on configured pairs
 npm run check              # biome lint (rules + a11y) + contrast check
 npm run check -- --write             # apply safe autofixes
 npm run check -- --write --unsafe    # also apply unsafe autofixes (review the diff!)
+npm run check:ci           # CI pipeline version of `check`: builds dist/ first, then runs
+                            # the compiled CLI -- same command a published install would run,
+                            # instead of the tsx dev shortcut. Same --write/--unsafe passthrough.
 
 npm test                   # unit tests: tokens/extract+diff, contrast, the spacing safe-fix
 npm run test:functional    # slower: publishes to a throwaway local registry, installs, lints (see below)
