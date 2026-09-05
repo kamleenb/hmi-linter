@@ -32,6 +32,16 @@ from hardcoded rule values, wherever that's possible.
   - Each rule's `fix_kind` controls autofix: `"safe"` fixes apply with
     `biome lint --write`; `"unsafe"` ones require `--write --unsafe` as
     well. Diagnostics always show without either flag.
+  - None of these rules are scoped to a specific prop like `sx` — they match
+    any object property shaped like `key: value`, wherever it appears. A
+    plain native element using React's own `style` object
+    (`<div style={{ color: '#ff0000' }}>`) gets flagged exactly the same as
+    `<Box sx={{ color: '#ff0000' }}>`. Bypassing MUI's components for
+    vanilla HTML tags doesn't bypass the token rules. (What this *doesn't*
+    cover: an actual standalone `.html` file, or a CSS string like
+    `style="color: red"` — Biome's GritQL plugins only target JavaScript,
+    CSS, and JSON today, not HTML, so that would need a different tool
+    entirely, the same way standalone `.svg` files do below.)
   - A hardcoded value is sometimes intentional. Every diagnostic message
     says how to allow it: `// biome-ignore lint/plugin: <reason>` above the
     line (or `// biome-ignore-all lint/plugin: <reason>` for a whole file).
@@ -49,6 +59,37 @@ from hardcoded rule values, wherever that's possible.
   separate lane using [SVGO](https://github.com/svg/svgo) with a custom
   plugin, exposed as its own CLI command rather than folded into Biome's fix
   pass.
+
+## Biome vs. the `hmi-lint` CLI
+
+This tool is really two halves, run by two different things:
+
+- **The static half** is the Grit rules above, run by Biome itself
+  (`biome lint`, or any editor's Biome extension) — no custom CLI needed.
+  Installing this package and adding `plugins` entries to your `biome.json`
+  is enough (see "Using hmi-linter in another project" below).
+- **The theme-aware half** is `hmi-lint`, this package's own CLI
+  (`src/cli.ts`), for anything that needs your theme's *real values*, not
+  just its shape. WCAG contrast checking is the reason it exists: that
+  needs actual color math on your palette, which a static AST linter can't
+  do (see `src/contrast/check.ts`).
+
+`hmi-lint` wraps four commands:
+
+- `tokens:extract` — imports your theme (via `hmi-lint.config.ts`'s
+  `theme.module`), flattens it, writes `tokens.generated.json`.
+- `tokens:diff` — extracts fresh and diffs against the committed
+  `tokens.snapshot.json`, so a theme package bump shows exactly what
+  changed.
+- `tokens:snapshot` — commits the current extraction as the new baseline.
+- `contrast` — runs the WCAG check against your configured
+  foreground/background pairs; exits 1 on any failing pair.
+- `check` — convenience wrapper: `biome lint` (with `--write`/`--unsafe`
+  passthrough) plus `contrast`, one command for both halves.
+
+Both halves ultimately share `src/tokens/extract.ts`'s `loadTheme` — that's
+the one place that actually finds and reads your theme object, regardless
+of which command asked for it.
 
 ## The theme is the source of truth
 
