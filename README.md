@@ -85,7 +85,14 @@ This tool is really two halves, run by two different things:
 - `contrast` — runs the WCAG check against your configured
   foreground/background pairs; exits 1 on any failing pair.
 - `check` — convenience wrapper: `biome lint` (with `--write`/`--unsafe`
-  passthrough) plus `contrast`, one command for both halves.
+  passthrough) plus `contrast`, one command for both halves. Meant for local
+  dev, where you may want fixes applied.
+- `ci` — the pipeline equivalent of `check`: runs `biome ci` instead of
+  `biome lint` (checks formatting/linting/assist without modifying
+  anything, matching what `biome ci` itself does) plus `contrast`, and
+  exits non-zero if either fails. No `--write` — a CI run shouldn't be
+  mutating files. This is the one to point a CI pipeline at
+  (`npx hmi-lint ci`); `check` is the one to run locally.
 
 Both halves ultimately share `src/tokens/extract.ts`'s `loadTheme` — that's
 the one place that actually finds and reads your theme object, regardless
@@ -140,9 +147,7 @@ npm run contrast           # WCAG contrast check on configured pairs
 npm run check              # biome lint (rules + a11y) + contrast check
 npm run check -- --write             # apply safe autofixes
 npm run check -- --write --unsafe    # also apply unsafe autofixes (review the diff!)
-npm run check:ci           # CI pipeline version of `check`: builds dist/ first, then runs
-                            # the compiled CLI -- same command a published install would run,
-                            # instead of the tsx dev shortcut. Same --write/--unsafe passthrough.
+npm run ci                 # pipeline entrypoint: `biome ci` (no modifications) + contrast check
 
 npm test                   # unit tests: tokens/extract+diff, contrast, the spacing safe-fix
 npm run test:functional    # slower: publishes to a throwaway local registry, installs, lints (see below)

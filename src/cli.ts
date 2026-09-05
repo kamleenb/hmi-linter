@@ -101,6 +101,26 @@ program
 		if (results.some((r) => !r.pass)) process.exitCode = 1;
 	});
 
+async function runBiome(args: string[]): Promise<void> {
+	const { spawn } = await import("node:child_process");
+	await new Promise<void>((resolve) => {
+		const child = spawn("biome", args, { stdio: "inherit" });
+		child.on("exit", (code) => {
+			if (code) process.exitCode = code;
+			resolve();
+		});
+	});
+}
+
+async function runContrast(): Promise<void> {
+	const config = await loadConfig(program.opts().config);
+	const theme = await loadTheme(config);
+	const tokens = extractTokens(theme);
+	const results = checkContrast(tokens, config);
+	console.log(`\n${formatContrastResults(results)}`);
+	if (results.some((r) => !r.pass)) process.exitCode = 1;
+}
+
 program
 	.command("check")
 	.description(
@@ -112,22 +132,18 @@ program
 		const args = ["lint", "."];
 		if (opts.write) args.push("--write");
 		if (opts.write && opts.unsafe) args.push("--unsafe");
+		await runBiome(args);
+		await runContrast();
+	});
 
-		const { spawn } = await import("node:child_process");
-		await new Promise<void>((resolve) => {
-			const child = spawn("biome", args, { stdio: "inherit" });
-			child.on("exit", (code) => {
-				if (code) process.exitCode = code;
-				resolve();
-			});
-		});
-
-		const config = await loadConfig(program.opts().config);
-		const theme = await loadTheme(config);
-		const tokens = extractTokens(theme);
-		const results = checkContrast(tokens, config);
-		console.log(`\n${formatContrastResults(results)}`);
-		if (results.some((r) => !r.pass)) process.exitCode = 1;
+program
+	.command("ci")
+	.description(
+		"CI entrypoint: the equivalent of `biome ci` (lint checks, no modifications) plus the contrast check",
+	)
+	.action(async () => {
+		await runBiome(["ci", "."]);
+		await runContrast();
 	});
 
 program.parseAsync(process.argv);
