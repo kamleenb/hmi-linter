@@ -17,6 +17,7 @@
     "tokens:diff": "tsx src/cli.ts tokens:diff",
     "contrast": "tsx src/cli.ts contrast",
     "check": "tsx src/cli.ts check",
+    "check:ci": "npm run build && node dist/cli.js check",
     "lint:biome": "biome lint .",
     "format": "biome format --write .",
     "test": "node --import tsx --test src/**/*.test.ts",
