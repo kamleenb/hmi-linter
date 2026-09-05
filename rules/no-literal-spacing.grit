@@ -34,7 +34,7 @@ language js(typescript, jsx)
     },
     register_diagnostic(
         span = $prop,
-        message = "Hardcoded pixel spacing. Exact multiples of the 8px spacing scale are auto-fixed to theme.spacing(n); other values need manual conversion to theme.spacing(n) (or the sx spacing-unit shorthand, e.g. p: 2) so spacing stays on the style guide's scale. Assumes `theme` is already in scope in this file.",
+        message = "Hardcoded pixel spacing. Exact multiples of the 8px spacing scale are auto-fixed to theme.spacing(n); other values need manual conversion to theme.spacing(n) (or the sx spacing-unit shorthand, e.g. p: 2) so spacing stays on the style guide's scale. Assumes `theme` is already in scope in this file. Intentional? Add // biome-ignore lint/plugin: <reason> on the line above.",
         severity = "warn",
         fix_kind = "safe"
     )

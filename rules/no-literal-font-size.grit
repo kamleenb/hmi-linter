@@ -7,7 +7,7 @@ language js(typescript, jsx)
     },
     register_diagnostic(
         span = $prop,
-        message = "Hardcoded font size. Reference theme.typography.*.fontSize (or a variant like body1/h1) instead so text scale stays in sync with the style guide.",
+        message = "Hardcoded font size. Reference theme.typography.*.fontSize (or a variant like body1/h1) instead so text scale stays in sync with the style guide. Intentional? Add // biome-ignore lint/plugin: <reason> on the line above.",
         severity = "warn",
         fix_kind = "unsafe"
     )
