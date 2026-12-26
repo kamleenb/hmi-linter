@@ -117,6 +117,15 @@ assumes the loaded object has MUI-shaped `.palette` / `.typography` /
 `.spacing` / `.breakpoints` properties, it doesn't care how the object was
 constructed.
 
+A package `theme.module` is resolved from the directory holding your
+`hmi-lint.config.ts`, i.e. your project, not from wherever hmi-linter
+itself is installed. So the theme package just needs to be a dependency of
+your app; this works the same with npm, pnpm, workspaces, or a linked
+(`file:`/`npm link`) hmi-linter. The export must be a finished theme
+object: if the package exports a factory (`createAppTheme('dark')`) or
+several themes, add a small local module that builds the one to check and
+point `theme.module` at that instead.
+
 ### Keeping the linter in sync as the style guide evolves
 
 ```
