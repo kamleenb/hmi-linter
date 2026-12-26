@@ -18,6 +18,12 @@ async function loadConfig(configPath: string): Promise<HmiLintConfig> {
 	return mod.default as HmiLintConfig;
 }
 
+// The consuming project's root, as far as hmi-lint can tell: the directory
+// holding its config file. Theme packages are resolved from here.
+function configDir(): string {
+	return path.dirname(path.resolve(program.opts().config));
+}
+
 async function readJsonIfExists(
 	filePath: string,
 ): Promise<ExtractedTokens | undefined> {
@@ -48,7 +54,7 @@ program
 	)
 	.action(async () => {
 		const config = await loadConfig(program.opts().config);
-		const theme = await loadTheme(config);
+		const theme = await loadTheme(config, configDir());
 		const tokens = extractTokens(theme);
 		await writeFile(config.tokens.outFile, JSON.stringify(tokens, null, 2));
 		console.log(`Wrote ${config.tokens.outFile}`);
@@ -59,7 +65,7 @@ program
 	.description("Diff freshly extracted tokens against the committed snapshot")
 	.action(async () => {
 		const config = await loadConfig(program.opts().config);
-		const theme = await loadTheme(config);
+		const theme = await loadTheme(config, configDir());
 		const fresh = extractTokens(theme);
 		const previous = await readJsonIfExists(config.tokens.snapshotFile);
 
@@ -78,7 +84,7 @@ program
 	.description("Write current extracted tokens as the new baseline snapshot")
 	.action(async () => {
 		const config = await loadConfig(program.opts().config);
-		const theme = await loadTheme(config);
+		const theme = await loadTheme(config, configDir());
 		const tokens = extractTokens(theme);
 		await writeFile(
 			config.tokens.snapshotFile,
@@ -94,7 +100,7 @@ program
 	)
 	.action(async () => {
 		const config = await loadConfig(program.opts().config);
-		const theme = await loadTheme(config);
+		const theme = await loadTheme(config, configDir());
 		const tokens = extractTokens(theme);
 		const results = checkContrast(tokens, config);
 		console.log(formatContrastResults(results));
@@ -114,7 +120,7 @@ async function runBiome(args: string[]): Promise<void> {
 
 async function runContrast(): Promise<void> {
 	const config = await loadConfig(program.opts().config);
-	const theme = await loadTheme(config);
+	const theme = await loadTheme(config, configDir());
 	const tokens = extractTokens(theme);
 	const results = checkContrast(tokens, config);
 	console.log(`\n${formatContrastResults(results)}`);

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { resolve as resolveModule } from "import-meta-resolve";
 import type { HmiLintConfig } from "../config.js";
 
 export interface ExtractedTokens {
@@ -16,14 +17,35 @@ export interface ExtractedTokens {
  * eventual npm package doesn't have to construct it via MUI's API for this
  * to work, it just needs `.palette` / `.typography` / `.spacing` /
  * `.breakpoints` properties.
+ *
+ * A package specifier (e.g. `@acme/design-system`) is resolved from
+ * `baseDir` (the consuming project, i.e. the config file's directory), not
+ * from wherever hmi-linter itself is installed. A plain `import(specifier)`
+ * here would resolve relative to this file, which only finds the theme
+ * package by luck of npm hoisting, and fails outright when hmi-linter is
+ * linked (`file:` dep, `npm link`, monorepo workspaces) or under pnpm.
+ * Relative paths keep resolving against process.cwd(), as before.
  */
 export async function loadTheme(
 	config: HmiLintConfig,
+	baseDir: string = process.cwd(),
 ): Promise<Record<string, any>> {
 	const specifier = config.theme.module;
-	const resolved = specifier.startsWith(".")
-		? pathToFileURL(path.resolve(specifier)).href
-		: specifier;
+	let resolved: string;
+	if (specifier.startsWith(".")) {
+		resolved = pathToFileURL(path.resolve(specifier)).href;
+	} else {
+		// Trailing slash matters: the parent URL must point *inside* baseDir.
+		const parent = pathToFileURL(path.join(path.resolve(baseDir), "/")).href;
+		try {
+			resolved = resolveModule(specifier, parent);
+		} catch (err: any) {
+			throw new Error(
+				`Could not resolve theme module "${specifier}" from ${baseDir}. ` +
+					`Is it installed in this project? (${err.code ?? err.message})`,
+			);
+		}
+	}
 
 	const mod = await import(resolved);
 	const theme =

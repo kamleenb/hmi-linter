@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
 import type { HmiLintConfig } from '../config.js';
 import { extractTokens, loadTheme, resolveTokenPath } from './extract.js';
 
@@ -143,5 +146,47 @@ test('loadTheme: throws a clear error when the named export is missing', async (
   await assert.rejects(
     loadTheme(minimalConfig({ module: './src/tokens/extract.fixture.ts', export: 'doesNotExist' })),
     /Could not find export "doesNotExist" on module ".\/src\/tokens\/extract.fixture.ts"/,
+  );
+});
+
+// A theme shipped as its own npm package must resolve from the *consuming
+// project* (the config's directory), not from wherever hmi-linter lives.
+// The fake project sits in the OS temp dir, outside this repo, so nothing in
+// hmi-linter's own node_modules can satisfy the import by accident: that's
+// exactly the linked-install (file:/npm link/pnpm) case that used to fail
+// with ERR_MODULE_NOT_FOUND. The package is ESM-only (`import` condition
+// only) so CJS-style resolution would fail too.
+let consumerDir: string;
+before(async () => {
+  consumerDir = await mkdtemp(path.join(tmpdir(), 'hmi-linter-consumer-'));
+  const pkgDir = path.join(consumerDir, 'node_modules', '@acme', 'theme');
+  await mkdir(pkgDir, { recursive: true });
+  await writeFile(
+    path.join(pkgDir, 'package.json'),
+    JSON.stringify({
+      name: '@acme/theme',
+      version: '1.0.0',
+      type: 'module',
+      exports: { '.': { import: './index.js' } },
+    }),
+  );
+  await writeFile(
+    path.join(pkgDir, 'index.js'),
+    "export const theme = { palette: { text: { primary: '#abcdef' } } };\n",
+  );
+});
+after(async () => {
+  await rm(consumerDir, { recursive: true, force: true });
+});
+
+test('loadTheme: resolves a package specifier from the consuming project (baseDir), not from hmi-linter', async () => {
+  const loaded = await loadTheme(minimalConfig({ module: '@acme/theme' }), consumerDir);
+  assert.equal(loaded.palette.text.primary, '#abcdef');
+});
+
+test('loadTheme: a package not installed in the consuming project fails with a clear error', async () => {
+  await assert.rejects(
+    loadTheme(minimalConfig({ module: '@acme/not-installed' }), consumerDir),
+    /Could not resolve theme module "@acme\/not-installed" from .*Is it installed in this project\?/,
   );
 });
